@@ -1,162 +1,395 @@
-﻿#include <iostream>
-#include <vector>
-#include <string>
-#include <algorithm>
+﻿#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <iostream>
 #include <random>
-#include <ctime>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
-enum class Face { ACE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE, TEN, JACK, QUEEN, KING };
-enum class Suit { CLUBS, DIAMONDS, HEARTS, SPADES };
+enum class Face {
+    TWO = 2,
+    THREE,
+    FOUR,
+    FIVE,
+    SIX,
+    SEVEN,
+    EIGHT,
+    NINE,
+    TEN,
+    JACK,
+    QUEEN,
+    KING,
+    ACE
+};
+
+enum class Suit {
+    CLUBS,
+    DIAMONDS,
+    HEARTS,
+    SPADES
+};
 
 class Card {
 public:
-    Card(Face f, Suit s) : face(f), suit(s) {}
-    std::string toString() const {
-        return faceNames[static_cast<int>(face)] + " of " + suitNames[static_cast<int>(suit)];
+    Card(Face face, Suit suit) : face_(face), suit_(suit) {}
+
+    Face getFace() const {
+        return face_;
     }
-    Face getFace() const { return face; }
-    Suit getSuit() const { return suit; }
+
+    Suit getSuit() const {
+        return suit_;
+    }
+
+    int getFaceValue() const {
+        return static_cast<int>(face_);
+    }
+
+    std::string toString() const {
+        return faceToString(face_) + " of " + suitToString(suit_);
+    }
+
 private:
-    Face face;
-    Suit suit;
-    static const std::vector<std::string> faceNames;
-    static const std::vector<std::string> suitNames;
-};
+    Face face_;
+    Suit suit_;
 
-const std::vector<std::string> Card::faceNames = {
-    "Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Jack", "Queen", "King"
-};
+    static std::string faceToString(Face face) {
+        switch (face) {
+            case Face::TWO:
+                return "Two";
+            case Face::THREE:
+                return "Three";
+            case Face::FOUR:
+                return "Four";
+            case Face::FIVE:
+                return "Five";
+            case Face::SIX:
+                return "Six";
+            case Face::SEVEN:
+                return "Seven";
+            case Face::EIGHT:
+                return "Eight";
+            case Face::NINE:
+                return "Nine";
+            case Face::TEN:
+                return "Ten";
+            case Face::JACK:
+                return "Jack";
+            case Face::QUEEN:
+                return "Queen";
+            case Face::KING:
+                return "King";
+            case Face::ACE:
+                return "Ace";
+        }
 
-const std::vector<std::string> Card::suitNames = {
-    "Clubs", "Diamonds", "Hearts", "Spades"
+        return "Unknown";
+    }
+
+    static std::string suitToString(Suit suit) {
+        switch (suit) {
+            case Suit::CLUBS:
+                return "Clubs";
+            case Suit::DIAMONDS:
+                return "Diamonds";
+            case Suit::HEARTS:
+                return "Hearts";
+            case Suit::SPADES:
+                return "Spades";
+        }
+
+        return "Unknown";
+    }
 };
 
 class DeckOfCards {
 public:
-    DeckOfCards() {
-        for (int s = 0; s < static_cast<int>(Suit::SPADES); ++s) {
-            for (int f = 0; f < static_cast<int>(Face::KING); ++f) {
-                deck.push_back(Card(static_cast<Face>(f), static_cast<Suit>(s)));
-            }
-        }
-        currentCard = 0;
+    DeckOfCards() : currentCard_(0) {
+        createDeck();
     }
 
     void shuffle() {
-        std::mt19937 rng(std::time(nullptr));
-        std::shuffle(deck.begin(), deck.end(), rng);
+        std::random_device randomDevice;
+        std::mt19937 randomGenerator(randomDevice());
+
+        std::shuffle(deck_.begin(), deck_.end(), randomGenerator);
+        currentCard_ = 0;
     }
 
     Card dealCard() {
-        if (moreCards())
-            return deck[currentCard++];
-        else {
-            std::cerr << "No more cards in the deck.\n";
-            exit(EXIT_FAILURE);
+        if (!moreCards()) {
+            std::cerr << "No more cards are available in the deck.\n";
+            std::exit(EXIT_FAILURE);
         }
+
+        return deck_[currentCard_++];
     }
 
     bool moreCards() const {
-        return currentCard < deck.size();
+        return currentCard_ < deck_.size();
+    }
+
+    std::size_t remainingCards() const {
+        return deck_.size() - currentCard_;
     }
 
 private:
-    std::vector<Card> deck;
-    size_t currentCard;
-};
+    std::vector<Card> deck_;
+    std::size_t currentCard_;
 
-bool containsPair(const std::vector<Card>& hand) {
-    for (size_t i = 0; i < hand.size(); ++i) {
-        for (size_t j = i + 1; j < hand.size(); ++j) {
-            if (static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[j].getFace()))
-                return true;
+    void createDeck() {
+        const std::array<Suit, 4> suits = {
+            Suit::CLUBS,
+            Suit::DIAMONDS,
+            Suit::HEARTS,
+            Suit::SPADES
+        };
+
+        const std::array<Face, 13> faces = {
+            Face::TWO,
+            Face::THREE,
+            Face::FOUR,
+            Face::FIVE,
+            Face::SIX,
+            Face::SEVEN,
+            Face::EIGHT,
+            Face::NINE,
+            Face::TEN,
+            Face::JACK,
+            Face::QUEEN,
+            Face::KING,
+            Face::ACE
+        };
+
+        for (Suit suit : suits) {
+            for (Face face : faces) {
+                deck_.emplace_back(face, suit);
+            }
         }
     }
+};
+
+std::unordered_map<int, int> createFaceFrequencyMap(
+    const std::vector<Card>& hand
+) {
+    std::unordered_map<int, int> frequencies;
+
+    for (const Card& card : hand) {
+        frequencies[card.getFaceValue()]++;
+    }
+
+    return frequencies;
+}
+
+bool containsPair(const std::vector<Card>& hand) {
+    const auto frequencies = createFaceFrequencyMap(hand);
+
+    for (const auto& entry : frequencies) {
+        if (entry.second == 2) {
+            return true;
+        }
+    }
+
     return false;
 }
 
 bool containsTwoPairs(const std::vector<Card>& hand) {
+    const auto frequencies = createFaceFrequencyMap(hand);
     int pairCount = 0;
-    for (size_t i = 0; i < hand.size(); ++i) {
-        for (size_t j = i + 1; j < hand.size(); ++j) {
-            if (static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[j].getFace())) {
-                pairCount++;
-                if (pairCount == 2)
-                    return true;
-            }
+
+    for (const auto& entry : frequencies) {
+        if (entry.second == 2) {
+            pairCount++;
         }
     }
-    return false;
+
+    return pairCount == 2;
 }
 
 bool containsThreeOfAKind(const std::vector<Card>& hand) {
-    for (size_t i = 0; i < hand.size() - 2; ++i) {
-        if (static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[i + 1].getFace()) &&
-            static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[i + 2].getFace()))
+    const auto frequencies = createFaceFrequencyMap(hand);
+
+    for (const auto& entry : frequencies) {
+        if (entry.second == 3) {
             return true;
+        }
     }
+
     return false;
 }
 
 bool containsFourOfAKind(const std::vector<Card>& hand) {
-    for (size_t i = 0; i < hand.size() - 3; ++i) {
-        if (static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[i + 1].getFace()) &&
-            static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[i + 2].getFace()) &&
-            static_cast<int>(hand[i].getFace()) == static_cast<int>(hand[i + 3].getFace()))
+    const auto frequencies = createFaceFrequencyMap(hand);
+
+    for (const auto& entry : frequencies) {
+        if (entry.second == 4) {
             return true;
+        }
     }
+
     return false;
 }
 
-bool containsFlush(const std::vector<Card>& hand) {
-    for (size_t i = 0; i < hand.size() - 1; ++i) {
-        if (hand[i].getSuit() != hand[i + 1].getSuit())
-            return false;
+bool containsFullHouse(const std::vector<Card>& hand) {
+    const auto frequencies = createFaceFrequencyMap(hand);
+
+    bool hasThreeOfAKind = false;
+    bool hasPair = false;
+
+    for (const auto& entry : frequencies) {
+        if (entry.second == 3) {
+            hasThreeOfAKind = true;
+        } else if (entry.second == 2) {
+            hasPair = true;
+        }
     }
+
+    return hasThreeOfAKind && hasPair;
+}
+
+bool containsFlush(const std::vector<Card>& hand) {
+    if (hand.empty()) {
+        return false;
+    }
+
+    const Suit firstSuit = hand.front().getSuit();
+
+    for (const Card& card : hand) {
+        if (card.getSuit() != firstSuit) {
+            return false;
+        }
+    }
+
     return true;
 }
 
 bool containsStraight(const std::vector<Card>& hand) {
+    if (hand.size() != 5) {
+        return false;
+    }
+
     std::vector<int> values;
-    for (const auto& card : hand) {
-        values.push_back(static_cast<int>(card.getFace()));
+
+    for (const Card& card : hand) {
+        values.push_back(card.getFaceValue());
     }
+
     std::sort(values.begin(), values.end());
-    for (size_t i = 0; i < values.size() - 1; ++i) {
-        if (values[i + 1] - values[i] != 1)
-            return false;
+    values.erase(std::unique(values.begin(), values.end()), values.end());
+
+    if (values.size() != 5) {
+        return false;
     }
-    return true;
+
+    bool regularStraight = true;
+
+    for (std::size_t i = 0; i < values.size() - 1; ++i) {
+        if (values[i + 1] - values[i] != 1) {
+            regularStraight = false;
+            break;
+        }
+    }
+
+    if (regularStraight) {
+        return true;
+    }
+
+    const std::vector<int> aceLowStraight = {2, 3, 4, 5, 14};
+
+    return values == aceLowStraight;
+}
+
+bool containsStraightFlush(const std::vector<Card>& hand) {
+    return containsStraight(hand) && containsFlush(hand);
+}
+
+bool containsRoyalFlush(const std::vector<Card>& hand) {
+    if (!containsFlush(hand)) {
+        return false;
+    }
+
+    std::vector<int> values;
+
+    for (const Card& card : hand) {
+        values.push_back(card.getFaceValue());
+    }
+
+    std::sort(values.begin(), values.end());
+
+    const std::vector<int> royalFlushValues = {10, 11, 12, 13, 14};
+
+    return values == royalFlushValues;
 }
 
 std::string determineHandType(const std::vector<Card>& hand) {
-    if (containsFourOfAKind(hand))
+    if (containsRoyalFlush(hand)) {
+        return "Royal Flush";
+    }
+
+    if (containsStraightFlush(hand)) {
+        return "Straight Flush";
+    }
+
+    if (containsFourOfAKind(hand)) {
         return "Four of a Kind";
-    else if (containsFlush(hand))
+    }
+
+    if (containsFullHouse(hand)) {
+        return "Full House";
+    }
+
+    if (containsFlush(hand)) {
         return "Flush";
-    else if (containsStraight(hand))
+    }
+
+    if (containsStraight(hand)) {
         return "Straight";
-    else if (containsThreeOfAKind(hand))
+    }
+
+    if (containsThreeOfAKind(hand)) {
         return "Three of a Kind";
-    else if (containsTwoPairs(hand))
+    }
+
+    if (containsTwoPairs(hand)) {
         return "Two Pairs";
-    else if (containsPair(hand))
+    }
+
+    if (containsPair(hand)) {
         return "Pair";
-    else
-        return "High Card";
+    }
+
+    return "High Card";
+}
+
+void printHand(const std::vector<Card>& hand) {
+    for (const Card& card : hand) {
+        std::cout << card.toString() << '\n';
+    }
 }
 
 int main() {
     DeckOfCards deck;
     deck.shuffle();
 
-    for (int i = 0; i < 10; ++i) {
-        std::cout << "Deal " << i + 1 << ":\n";
-        std::vector<Card> hand;
-        for (int j = 0; j < 5; ++j) {
-            hand.push_back(deck.dealCard());
-            std::cout << hand.back().toString() << std::endl;
+    constexpr int cardsPerHand = 5;
+    constexpr int numberOfHands = 10;
+
+    for (int handNumber = 1; handNumber <= numberOfHands; ++handNumber) {
+        if (deck.remainingCards() < cardsPerHand) {
+            std::cout << "Not enough cards remain to deal another hand.\n";
+            break;
         }
+
+        std::vector<Card> hand;
+        hand.reserve(cardsPerHand);
+
+        for (int i = 0; i < cardsPerHand; ++i) {
+            hand.push_back(deck.dealCard());
+        }
+
+        std::cout << "Deal " << handNumber << ":\n";
+        printHand(hand);
         std::cout << "Hand Type: " << determineHandType(hand) << "\n\n";
     }
 
