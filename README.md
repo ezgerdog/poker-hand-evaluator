@@ -19,7 +19,10 @@ The project demonstrates object-oriented programming, enumerations, vectors, sor
 
 The program can identify the following poker hands:
 
+- Royal Flush
+- Straight Flush
 - Four of a Kind
+- Full House
 - Flush
 - Straight
 - Three of a Kind
@@ -166,8 +169,8 @@ Because the deck is shuffled randomly, the output changes each time the applicat
 ## Project File
 
 ```text
-Poker-Hand-Evaluator/
-├── Ezgi.Erdogan.220304019.algortihm-project.cpp
+poker-hand-evaluator/
+├── poker_hand_evaluator.cpp
 └── README.md
 ```
 
@@ -176,7 +179,7 @@ Poker-Hand-Evaluator/
 Compile the project using a C++ compiler:
 
 ```bash
-g++ Ezgi.Erdogan.220304019.algortihm-project.cpp -o poker_evaluator
+g++ -std=c++11 poker_hand_evaluator.cpp -o poker_evaluator
 ```
 
 Run the application:
